@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Mono</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,700;1,9..144,400&family=Karla:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ============================================================
+       VARIABLES & RESET
+    ============================================================ */
+    :root {
+      --parchment:       #F3EAD8;
+      --parchment-light: #FAF6EE;
+      --parchment-dark:  #E5D9C4;
+      --espresso:        #28180A;
+      --espresso-mid:    #6B4C30;
+      --espresso-soft:   #9B7A5A;
+      --terracotta:      #C4502A;
+      --terra-hover:     #AE4422;
+      --terra-light:     #F0C4B4;
+      --sage:            #5F8A5A;
+      --sage-light:      #C2D9BE;
+      --cream-white:     #FEFCF8;
+      --shadow-sm:       0 2px 10px rgba(40,24,10,0.09);
+      --shadow-md:       0 4px 24px rgba(40,24,10,0.13);
+      --shadow-lg:       0 12px 48px rgba(40,24,10,0.18);
+      --radius-card:     18px;
+      --radius-pill:     100px;
+      --transition:      0.32s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    body {
+      font-family: 'Karla', sans-serif;
+      background: var(--parchment);
+      color: var(--espresso);
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button { font-family: 'Karla', sans-serif; }
+
+    /* ============================================================
+       APP SHELL & SCREEN SYSTEM
+       Screens stack absolutely; transitions via translateX + opacity
+    ============================================================ */
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      will-change: transform, opacity;
+    }
+
+    /* Active (visible) */
+    .screen.s-active {
+      transform: translateX(0);
+      opacity: 1;
+      transition: transform var(--transition), opacity var(--transition);
+      pointer-events: all;
+      z-index: 2;
+    }
+    /* Pushed under (base screens when child is open) */
+    .screen.s-under {
+      transform: translateX(-28%);
+      opacity: 0.6;
+      transition: transform var(--transition), opacity var(--transition);
+      pointer-events: none;
+      z-index: 1;
+    }
+    /* Off to the right (not yet shown) */
+    .screen.s-right {
+      transform: translateX(100%);
+      opacity: 1;
+      pointer-events: none;
+      z-index: 2;
+    }
+    /* Fully hidden */
+    .screen.s-hidden {
+      transform: translateX(100%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ============================================================
+       SCROLLABLE INNER AREAS
+    ============================================================ */
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+    ::-webkit-scrollbar { width: 0; }
+
+    /* ============================================================
+       SHARED HEADER SHELL
+    ============================================================ */
+    .screen-header {
+      flex-shrink: 0;
+      padding: max(60px, calc(env(safe-area-inset-top) + 24px)) 28px 16px;
+    }
+
+    /* ============================================================
+       BACK BUTTON
+    ============================================================ */
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: none;
+      border: none;
+      color: var(--terracotta);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      /* zone tactile minimum 44px de hauteur */
+      padding: 12px 0;
+      margin-bottom: 4px;
+      margin-left: -4px;
+      transition: opacity 0.15s;
+    }
+    .back-btn:active { opacity: 0.6; }
+    .back-btn svg {
+      width: 16px; height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* ============================================================
+       SCREEN: PROJECTS
+    ============================================================ */
+    #s-projects { background: var(--parchment); }
+
+    .projects-header { padding-bottom: 12px; }
+
+    .app-wordmark {
+      font-family: 'Fraunces', serif;
+      font-size: 46px;
+      font-weight: 700;
+      color: var(--espresso);
+      letter-spacing: -2px;
+      line-height: 1;
+    }
+    .app-tagline {
+      margin-top: 4px;
+      font-size: 12px;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      color: var(--espresso-soft);
+      font-weight: 500;
+    }
+
+    .header-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .atelier-badge {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--terracotta);
+      margin-top: 6px;
+    }
+    .atelier-badge span {
+      font-family: 'Fraunces', serif;
+      font-size: 13px;
+      font-weight: 500;
+      font-style: italic;
+      color: var(--espresso-soft);
+      letter-spacing: 0.2px;
+    }
+
+    /* Projects list */
+    .projects-scroll { padding: 12px 28px 120px; }
+
+    /* Empty state */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      padding-top: 30vh;
+    }
+    .empty-glyph {
+      font-family: 'Fraunces', serif;
+      font-size: 64px;
+      color: var(--parchment-dark);
+      line-height: 1;
+      font-style: italic;
+    }
+    .btn-first {
+      background: var(--terracotta);
+      color: white;
+      border: none;
+      border-radius: var(--radius-pill);
+      padding: 17px 34px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 28px rgba(196,80,42,0.32);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn-first:active {
+      transform: scale(0.96);
+      box-shadow: 0 3px 12px rgba(196,80,42,0.22);
+    }
+
+    /* Project card */
+    .project-card {
+      background: var(--parchment-light);
+      border-radius: var(--radius-card);
+      padding: 18px 18px 18px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.15s, box-shadow 0.15s;
+      position: relative;
+    }
+    .project-card:active:not(.is-dragging) {
+      transform: scale(0.985);
+      box-shadow: 0 1px 6px rgba(40,24,10,0.08);
+    }
+    .project-card.is-dragging {
+      opacity: 0.4;
+    }
+    .project-card.drag-target-above::before {
+      content: '';
+      position: absolute;
+      top: -7px; left: 12px; right: 12px;
+      height: 3px;
+      background: var(--terracotta);
+      border-radius: 3px;
+    }
+    .project-card.drag-target-below::after {
+      content: '';
+      position: absolute;
+      bottom: -7px; left: 12px; right: 12px;
+      height: 3px;
+      background: var(--terracotta);
+      border-radius: 3px;
+    }
+
+    .drag-handle {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 6px 4px;
+      cursor: grab;
+      flex-shrink: 0;
+      touch-action: none;
+    }
+    .drag-handle:active { cursor: grabbing; }
+    .drag-handle i {
+      display: block;
+      width: 16px; height: 2px;
+      background: var(--espresso-soft);
+      border-radius: 2px;
+      opacity: 0.45;
+    }
+
+    .project-rank {
+      font-family: 'Fraunces', serif;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--terracotta);
+      width: 18px;
+      text-align: center;
+      flex-shrink: 0;
+      font-style: italic;
+    }
+
+    .project-info { flex: 1; min-width: 0; }
+    .project-name {
+      font-family: 'Fraunces', serif;
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--espresso);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.2;
+    }
+    .project-meta {
+      font-size: 12px;
+      color: var(--espresso-soft);
+      margin-top: 3px;
+    }
+
+    .project-chevron {
+      color: var(--parchment-dark);
+      font-size: 22px;
+      flex-shrink: 0;
+      font-weight: 300;
+      line-height: 1;
+    }
+
+    /* FAB */
+    .fab {
+      position: fixed;
+      bottom: max(36px, calc(env(safe-area-inset-bottom) + 24px));
+      right: 28px;
+      width: 60px; height: 60px;
+      background: var(--terracotta);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      font-size: 30px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 32px rgba(196,80,42,0.38);
+      transition: transform 0.15s, box-shadow 0.15s;
+      z-index: 20;
+    }
+    .fab:active {
+      transform: scale(0.9);
+      box-shadow: 0 4px 16px rgba(196,80,42,0.25);
+    }
+
+    /* Archives link */
+    .archives-footer {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      padding: 12px 28px max(20px, env(safe-area-inset-bottom));
+      background: linear-gradient(to top, var(--parchment) 55%, transparent);
+      pointer-events: none;
+      z-index: 10;
+    }
+    .archives-footer a {
+      pointer-events: all;
+      display: inline-block;
+      font-size: 12px;
+      color: var(--espresso-soft);
+      text-decoration: none;
+      letter-spacing: 0.3px;
+      border-bottom: 1px solid var(--parchment-dark);
+      /* zone tactile confortable */
+      padding: 10px 4px;
+    }
+
+    /* Drag ghost (clone that follows finger) */
+    #drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 999;
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-lg);
+      background: var(--parchment-light);
+      opacity: 0.95;
+      transform: scale(1.03);
+      transition: none;
+    }
+
+    /* ============================================================
+       SCREEN: TASKS
+    ============================================================ */
+    #s-tasks { background: var(--parchment-light); }
+
+    .tasks-title {
+      font-family: 'Fraunces', serif;
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--espresso);
+      letter-spacing: -0.5px;
+      line-height: 1.1;
+    }
+    .tasks-progress {
+      font-size: 12px;
+      color: var(--espresso-soft);
+      margin-top: 5px;
+      letter-spacing: 0.3px;
+    }
+
+    /* Add task bar */
+    .add-task-bar {
+      flex-shrink: 0;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 12px 28px;
+      background: var(--parchment-light);
+    }
+    .add-task-input {
+      flex: 1;
+      background: var(--cream-white);
+      border: 1.5px solid var(--parchment-dark);
+      border-radius: var(--radius-pill);
+      padding: 13px 20px;
+      font-family: 'Karla', sans-serif;
+      font-size: 15px;
+      color: var(--espresso);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .add-task-input:focus { border-color: var(--terracotta); }
+    .add-task-input::placeholder { color: var(--espresso-soft); opacity: 0.55; }
+
+    .add-task-btn {
+      width: 46px; height: 46px;
+      background: var(--terracotta);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      font-size: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .add-task-btn:active { transform: scale(0.88); }
+
+    /* Task list */
+    .tasks-scroll { padding: 10px 28px 60px; }
+
+    .task-item {
+      background: var(--cream-white);
+      border-radius: 14px;
+      padding: 15px 16px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.35s;
+    }
+    .task-item:active { transform: scale(0.978); }
+
+    .task-item.is-done {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .task-item.is-done:active { transform: none; }
+
+    /* Pop animation on completion */
+    .task-item.completing {
+      animation: taskPop 0.5s ease-out forwards;
+    }
+    @keyframes taskPop {
+      0%   { transform: scale(1); background: var(--cream-white); }
+      25%  { transform: scale(1.035); background: var(--sage-light); }
+      55%  { transform: scale(0.985); }
+      100% { transform: scale(1); background: var(--cream-white); }
+    }
+
+    .task-check-wrap {
+      flex-shrink: 0;
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--parchment-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.25s, border-color 0.25s;
+      margin-top: 1px;
+    }
+    .task-item.is-done .task-check-wrap {
+      background: var(--sage);
+      border-color: var(--sage);
+    }
+    .task-check-mark {
+      display: none;
+      color: white;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .task-item.is-done .task-check-mark { display: block; }
+
+    .task-text {
+      flex: 1;
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--espresso);
+    }
+    .task-item.is-done .task-text {
+      text-decoration: line-through;
+      text-decoration-color: var(--espresso-soft);
+    }
+
+    /* Separator between active / done */
+    .tasks-sep {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 18px 0 12px;
+    }
+    .tasks-sep-line { flex: 1; height: 1px; background: var(--parchment-dark); }
+    .tasks-sep-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--espresso-soft);
+    }
+
+    /* ============================================================
+       SCREEN: FOCUS
+       Intentionally stark contrast with the other screens
+    ============================================================ */
+    #s-focus {
+      background: var(--cream-white);
+    }
+
+    .focus-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 48px;
+      text-align: center;
+    }
+    .focus-eyebrow {
+      font-size: 10px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--espresso-soft);
+      opacity: 0.38;
+      margin-bottom: 48px;
+      font-weight: 600;
+    }
+    .focus-task {
+      font-family: 'Fraunces', serif;
+      font-size: clamp(24px, 8vw, 44px);
+      font-weight: 500;
+      color: var(--espresso);
+      line-height: 1.3;
+      letter-spacing: -0.3px;
+      max-width: 300px;
+    }
+
+    .focus-actions {
+      flex-shrink: 0;
+      padding: 32px 40px max(52px, calc(env(safe-area-inset-bottom) + 36px));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: stretch;
+      max-width: 400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .btn-done {
+      background: var(--espresso);
+      color: white;
+      border: none;
+      border-radius: var(--radius-pill);
+      padding: 19px 32px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      transition: transform 0.15s, background 0.2s;
+    }
+    .btn-done:active { transform: scale(0.97); }
+
+    .btn-done.flash-success {
+      animation: doneFlash 0.55s ease forwards;
+    }
+    @keyframes doneFlash {
+      0%   { background: var(--espresso); transform: scale(1); }
+      35%  { background: var(--sage); transform: scale(1.04); }
+      65%  { transform: scale(0.98); }
+      100% { background: var(--espresso); transform: scale(1); }
+    }
+
+    .btn-abandon {
+      background: none;
+      border: none;
+      color: var(--espresso-soft);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      /* zone tactile 44px min */
+      padding: 16px;
+      opacity: 0.7;
+      transition: opacity 0.15s;
+    }
+    .btn-abandon:active { opacity: 1; }
+
+    /* ============================================================
+       SCREEN: ARCHIVES
+    ============================================================ */
+    #s-archives { background: var(--parchment); }
+
+    .archives-title {
+      font-family: 'Fraunces', serif;
+      font-size: 34px;
+      font-weight: 700;
+      color: var(--espresso);
+      letter-spacing: -0.5px;
+    }
+
+    .archive-card {
+      background: var(--parchment-light);
+      border-radius: 14px;
+      padding: 15px 18px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow-sm);
+      opacity: 0.62;
+    }
+    .archive-card-name {
+      font-family: 'Fraunces', serif;
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--espresso);
+      text-decoration: line-through;
+      text-decoration-color: var(--espresso-soft);
+    }
+    .archive-card-meta { font-size: 12px; color: var(--espresso-soft); margin-top: 3px; }
+
+    /* ============================================================
+       MODALS (bottom sheet style)
+    ============================================================ */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(40,24,10,0.42);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+    .modal-sheet {
+      width: 100%;
+      max-width: 520px;
+      background: var(--cream-white);
+      border-radius: 28px 28px 0 0;
+      padding: 0 28px max(40px, calc(env(safe-area-inset-bottom) + 28px));
+      transform: translateY(100%);
+      transition: transform 0.3s cubic-bezier(0.34,1.2,0.64,1);
+    }
+    .modal-overlay.open .modal-sheet {
+      transform: translateY(0);
+    }
+    .modal-handle {
+      width: 40px; height: 4px;
+      background: var(--parchment-dark);
+      border-radius: 4px;
+      margin: 16px auto 28px;
+    }
+    .modal-title {
+      font-family: 'Fraunces', serif;
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--espresso);
+      margin-bottom: 8px;
+    }
+    .modal-subtitle {
+      font-size: 14px;
+      color: var(--espresso-soft);
+      line-height: 1.55;
+      margin-bottom: 24px;
+    }
+    .modal-input {
+      width: 100%;
+      background: var(--parchment);
+      border: 1.5px solid var(--parchment-dark);
+      border-radius: 14px;
+      padding: 15px 18px;
+      font-family: 'Karla', sans-serif;
+      font-size: 16px;
+      color: var(--espresso);
+      outline: none;
+      margin-bottom: 20px;
+      transition: border-color 0.2s;
+    }
+    .modal-input:focus { border-color: var(--terracotta); }
+    .modal-input::placeholder { color: var(--espresso-soft); opacity: 0.5; }
+
+    .modal-row {
+      display: flex;
+      gap: 12px;
+    }
+    .btn-secondary {
+      flex: 1;
+      padding: 15px;
+      background: var(--parchment);
+      border: none;
+      border-radius: var(--radius-pill);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--espresso-soft);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-secondary:active { background: var(--parchment-dark); }
+
+    .btn-primary {
+      flex: 2;
+      padding: 15px;
+      background: var(--terracotta);
+      border: none;
+      border-radius: var(--radius-pill);
+      font-size: 15px;
+      font-weight: 700;
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 5px 20px rgba(196,80,42,0.28);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn-primary:active {
+      transform: scale(0.97);
+      box-shadow: 0 2px 10px rgba(196,80,42,0.18);
+    }
+
+    /* ============================================================
+       COMPLETION PARTICLES
+    ============================================================ */
+    .particle {
+      position: fixed;
+      pointer-events: none;
+      border-radius: 50%;
+      z-index: 999;
+      animation: particleFly 0.7s ease-out forwards;
+    }
+    @keyframes particleFly {
+      0%   { transform: translate(0,0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+    }
+
+    /* ============================================================
+       UTILITY
+    ============================================================ */
+    .sr-only {
+      position: absolute; width:1px; height:1px;
+      padding:0; margin:-1px; overflow:hidden;
+      clip:rect(0,0,0,0); white-space:nowrap; border:0;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== SCREEN: PROJECTS ===================== -->
+  <div id="s-projects" class="screen s-active">
+    <div class="screen-header projects-header">
+      <div class="header-top-row">
+        <div>
+          <div class="app-wordmark">Mono</div>
+          <div class="app-tagline">une chose à la fois</div>
+        </div>
+        <div class="atelier-badge" aria-label="l'atelier">
+          <svg viewBox="0 0 100 100" width="32" height="32" aria-hidden="true">
+            <path d="M 70.3 73 A 33 33 0 1 0 29.7 73" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+            <path d="M 40 64 L 40 50 L 50 58 L 60 50 L 60 64" fill="none" stroke="currentColor" stroke-width="7.65" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="scroll-area projects-scroll" id="projects-list">
+      <!-- populated by JS -->
+    </div>
+
+    <div class="archives-footer" id="archives-footer" style="display:none">
+      <a href="#" id="archives-link">Archives</a>
+    </div>
+
+    <button class="fab" id="btn-add-project" title="Nouveau projet" aria-label="Nouveau projet">+</button>
+  </div>
+
+  <!-- ===================== SCREEN: TASKS ===================== -->
+  <div id="s-tasks" class="screen s-hidden">
+    <div class="screen-header">
+      <button class="back-btn" id="btn-back-tasks">
+        <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        Projets
+      </button>
+      <div class="tasks-title" id="tasks-title">Projet</div>
+      <div class="tasks-progress" id="tasks-progress"></div>
+    </div>
+
+    <div class="add-task-bar">
+      <input type="text" class="add-task-input" id="add-task-input" placeholder="Nouvelle tâche…" autocomplete="off">
+      <button class="add-task-btn" id="btn-add-task" aria-label="Ajouter">+</button>
+    </div>
+
+    <div class="scroll-area tasks-scroll" id="tasks-list">
+      <!-- populated by JS -->
+    </div>
+  </div>
+
+  <!-- ===================== SCREEN: FOCUS ===================== -->
+  <div id="s-focus" class="screen s-hidden">
+    <div class="focus-body">
+      <div class="focus-eyebrow">focus</div>
+      <div class="focus-task" id="focus-task-text">—</div>
+    </div>
+    <div class="focus-actions">
+      <button class="btn-done" id="btn-done">Terminé</button>
+      <button class="btn-abandon" id="btn-abandon">Abandonner</button>
+    </div>
+  </div>
+
+  <!-- ===================== SCREEN: ARCHIVES ===================== -->
+  <div id="s-archives" class="screen s-hidden">
+    <div class="screen-header">
+      <button class="back-btn" id="btn-back-archives">
+        <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        Projets
+      </button>
+      <div class="archives-title">Archives</div>
+    </div>
+    <div class="scroll-area projects-scroll" id="archives-list">
+      <!-- populated by JS -->
+    </div>
+  </div>
+
+</div>
+
+<!-- ===================== MODAL: NEW PROJECT ===================== -->
+<div class="modal-overlay" id="modal-new-proj" role="dialog" aria-modal="true">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Nouveau projet</div>
+    <div class="modal-subtitle">Donne un nom clair à ce sur quoi tu vas travailler.</div>
+    <input type="text" class="modal-input" id="new-proj-input" placeholder="ex : Rapport mensuel" maxlength="80">
+    <div class="modal-row">
+      <button class="btn-secondary" id="btn-proj-cancel">Annuler</button>
+      <button class="btn-primary" id="btn-proj-confirm">Créer →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: ARCHIVE CONFIRM ===================== -->
+<div class="modal-overlay" id="modal-archive-confirm" role="dialog" aria-modal="true">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Projet terminé ?</div>
+    <div class="modal-subtitle">Toutes les tâches sont cochées. Tu veux archiver ce projet ?</div>
+    <div class="modal-row">
+      <button class="btn-secondary" id="btn-arc-no">Non</button>
+      <button class="btn-primary" id="btn-arc-yes">Archiver →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================================================================
+   STORAGE & STATE
+================================================================ */
+const STORE_KEY = 'mono_v2';
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return freshState();
+    return JSON.parse(raw);
+  } catch { return freshState(); }
+}
+
+function freshState() {
+  return { projects: [], archives: [] };
+}
+
+function persist() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(S));
+}
+
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2);
+}
+
+let S = loadState(); // global state
+
+/* ================================================================
+   CURRENT CONTEXT
+================================================================ */
+let ctx = {
+  projectId: null,
+  taskId:    null,
+};
+
+/* ================================================================
+   SCREEN NAVIGATION
+   Stack model: projects → tasks → focus
+                         → archives
+================================================================ */
+// Map each screen to its stack position
+const SCREENS = ['s-projects','s-tasks','s-focus','s-archives'];
+
+function getScreenEl(id) { return document.getElementById(id); }
+
+/**
+ * Navigate to a new screen.
+ * @param {string} to   - target screen id
+ * @param {string} from - current screen id
+ * @param {'push'|'pop'} dir
+ */
+function navigate(to, from, dir = 'push') {
+  const toEl   = getScreenEl(to);
+  const fromEl = from ? getScreenEl(from) : null;
+
+  if (dir === 'push') {
+    // Current goes under, new slides in from right
+    if (fromEl) fromEl.className = 'screen s-under';
+    toEl.className = 'screen s-right';
+    // Force reflow before animating in
+    toEl.getBoundingClientRect();
+    toEl.className = 'screen s-active';
+  } else {
+    // Pop: current slides right away, prev comes back from under
+    if (fromEl) {
+      fromEl.className = 'screen s-active'; // temp reset
+      fromEl.getBoundingClientRect();
+      fromEl.className = 'screen s-hidden';
+    }
+    toEl.className = 'screen s-under';
+    toEl.getBoundingClientRect();
+    toEl.className = 'screen s-active';
+  }
+}
+
+let currentScreen = 's-projects';
+
+function goTo(screenId) {
+  navigate(screenId, currentScreen, 'push');
+  currentScreen = screenId;
+}
+
+function goBack(to) {
+  navigate(to, currentScreen, 'pop');
+  currentScreen = to;
+}
+
+/* ================================================================
+   PROJECTS SCREEN
+================================================================ */
+function renderProjects() {
+  const list  = document.getElementById('projects-list');
+  const fab   = document.getElementById('btn-add-project');
+  const footer = document.getElementById('archives-footer');
+  const aLink = document.getElementById('archives-link');
+
+  // Archives footer
+  if (S.archives.length > 0) {
+    footer.style.display = '';
+    const n = S.archives.length;
+    aLink.textContent = `${n} projet${n>1?'s':''} archivé${n>1?'s':''}`;
+  } else {
+    footer.style.display = 'none';
+  }
+
+  if (S.projects.length === 0) {
+    fab.style.display = 'none';
+    list.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-glyph">◇</div>
+        <button class="btn-first" id="btn-empty-create">Créer ton premier projet</button>
+      </div>`;
+    document.getElementById('btn-empty-create').onclick = openNewProjModal;
+    return;
+  }
+
+  fab.style.display = '';
+  list.innerHTML = '';
+
+  S.projects.forEach((p, i) => {
+    const tasks  = p.tasks || [];
+    const done   = tasks.filter(t => t.done).length;
+    const total  = tasks.length;
+    const meta   = total === 0
+      ? 'Aucune tâche'
+      : `${done} / ${total} tâche${total > 1 ? 's' : ''}`;
+
+    const card = document.createElement('div');
+    card.className = 'project-card';
+    card.dataset.id  = p.id;
+    card.dataset.idx = String(i);
+    card.innerHTML = `
+      <div class="drag-handle" aria-hidden="true">
+        <i></i><i></i><i></i>
+      </div>
+      <div class="project-rank">${i + 1}</div>
+      <div class="project-info">
+        <div class="project-name">${esc(p.name)}</div>
+        <div class="project-meta">${meta}</div>
+      </div>
+      <div class="project-chevron">›</div>`;
+
+    // Tap to open (not on handle)
+    card.addEventListener('click', e => {
+      if (e.target.closest('.drag-handle')) return;
+      openProject(p.id);
+    });
+
+    list.appendChild(card);
+  });
+
+  initDrag();
+}
+
+function openProject(id) {
+  ctx.projectId = id;
+  renderTasks();
+  goTo('s-tasks');
+}
+
+/* ================================================================
+   TOUCH DRAG & DROP — clone ghost approach
+================================================================ */
+function initDrag() {
+  const list = document.getElementById('projects-list');
+  let ghost       = null;
+  let sourceCard  = null;
+  let sourceIdx   = -1;
+  let ghostOffY   = 0;
+  let targetIdx   = -1;
+
+  function cards() { return [...list.querySelectorAll('.project-card')]; }
+
+  function createGhost(card, touchY) {
+    const r = card.getBoundingClientRect();
+    ghost = card.cloneNode(true);
+    ghost.id = 'drag-ghost';
+    ghost.style.cssText = `
+      width: ${r.width}px;
+      top: ${r.top}px;
+      left: ${r.left}px;
+    `;
+    document.body.appendChild(ghost);
+    ghostOffY = touchY - r.top;
+    card.classList.add('is-dragging');
+  }
+
+  function moveGhost(touchY) {
+    ghost.style.top = (touchY - ghostOffY) + 'px';
+  }
+
+  function clearHighlights() {
+    cards().forEach(c => c.classList.remove('drag-target-above', 'drag-target-below'));
+  }
+
+  function findTarget(touchY) {
+    const cs = cards().filter(c => !c.classList.contains('is-dragging'));
+    let best = null, bestIdx = sourceIdx;
+    for (let i = 0; i < cs.length; i++) {
+      const r = cs[i].getBoundingClientRect();
+      const mid = r.top + r.height / 2;
+      if (touchY < mid) { best = cs[i]; bestIdx = parseInt(cs[i].dataset.idx); break; }
+      bestIdx = parseInt(cs[i].dataset.idx) + 1;
+    }
+    return { el: best, idx: bestIdx };
+  }
+
+  list.addEventListener('touchstart', e => {
+    const handle = e.target.closest('.drag-handle');
+    if (!handle) return;
+    sourceCard = handle.closest('.project-card');
+    if (!sourceCard) return;
+    sourceIdx = parseInt(sourceCard.dataset.idx);
+    targetIdx = sourceIdx;
+    createGhost(sourceCard, e.touches[0].clientY);
+    e.preventDefault();
+  }, { passive: false });
+
+  document.addEventListener('touchmove', e => {
+    if (!ghost) return;
+    const y = e.touches[0].clientY;
+    moveGhost(y);
+    clearHighlights();
+    const { el, idx } = findTarget(y);
+    targetIdx = idx;
+    if (el) {
+      const ti = parseInt(el.dataset.idx);
+      el.classList.add(ti <= sourceIdx ? 'drag-target-above' : 'drag-target-above');
+    }
+    e.preventDefault();
+  }, { passive: false });
+
+  document.addEventListener('touchend', () => {
+    if (!ghost) return;
+    ghost.remove(); ghost = null;
+    clearHighlights();
+    sourceCard.classList.remove('is-dragging');
+
+    if (targetIdx !== sourceIdx && targetIdx !== sourceIdx + 1) {
+      const [moved] = S.projects.splice(sourceIdx, 1);
+      const insertAt = targetIdx > sourceIdx ? targetIdx - 1 : targetIdx;
+      S.projects.splice(insertAt, 0, moved);
+      persist();
+    }
+    sourceCard = null;
+    renderProjects();
+  });
+}
+
+/* ================================================================
+   TASKS SCREEN
+================================================================ */
+function renderTasks() {
+  const proj = S.projects.find(p => p.id === ctx.projectId);
+  if (!proj) return;
+  const tasks = proj.tasks || [];
+  const done  = tasks.filter(t => t.done);
+  const todo  = tasks.filter(t => !t.done);
+
+  document.getElementById('tasks-title').textContent = proj.name;
+
+  const prog = document.getElementById('tasks-progress');
+  if (tasks.length === 0) {
+    prog.textContent = 'Aucune tâche pour l\'instant';
+  } else {
+    const pct = Math.round((done.length / tasks.length) * 100);
+    prog.textContent = `${done.length} sur ${tasks.length} — ${pct}%`;
+  }
+
+  const list = document.getElementById('tasks-list');
+  list.innerHTML = '';
+
+  todo.forEach(t => list.appendChild(makeTaskEl(t, false)));
+
+  if (done.length > 0) {
+    const sep = document.createElement('div');
+    sep.className = 'tasks-sep';
+    sep.innerHTML = `
+      <div class="tasks-sep-line"></div>
+      <span class="tasks-sep-label">Terminées</span>
+      <div class="tasks-sep-line"></div>`;
+    list.appendChild(sep);
+    done.forEach(t => list.appendChild(makeTaskEl(t, true)));
+  }
+}
+
+function makeTaskEl(task, isDone) {
+  const el = document.createElement('div');
+  el.className = 'task-item' + (isDone ? ' is-done' : '');
+  el.dataset.id = task.id;
+  el.innerHTML = `
+    <div class="task-check-wrap">
+      <span class="task-check-mark">✓</span>
+    </div>
+    <div class="task-text">${esc(task.text)}</div>`;
+
+  if (!isDone) {
+    el.addEventListener('click', () => openFocus(task.id));
+  }
+  return el;
+}
+
+function addTask(text) {
+  const t = text.trim();
+  if (!t) return;
+  const proj = S.projects.find(p => p.id === ctx.projectId);
+  if (!proj) return;
+  if (!proj.tasks) proj.tasks = [];
+  proj.tasks.push({ id: uid(), text: t, done: false });
+  persist();
+  renderTasks();
+}
+
+function completeTask(taskId) {
+  const proj = S.projects.find(p => p.id === ctx.projectId);
+  if (!proj) return;
+  const task = (proj.tasks || []).find(t => t.id === taskId);
+  if (!task) return;
+  task.done = true;
+  persist();
+
+  // Check full completion
+  if (proj.tasks.every(t => t.done) && proj.tasks.length > 0) {
+    setTimeout(() => openArchiveModal(), 650);
+  }
+}
+
+/* ================================================================
+   FOCUS SCREEN
+================================================================ */
+function openFocus(taskId) {
+  const proj = S.projects.find(p => p.id === ctx.projectId);
+  if (!proj) return;
+  const task = (proj.tasks || []).find(t => t.id === taskId);
+  if (!task) return;
+  ctx.taskId = taskId;
+  document.getElementById('focus-task-text').textContent = task.text;
+  goTo('s-focus');
+}
+
+/* ================================================================
+   ARCHIVES SCREEN
+================================================================ */
+function renderArchives() {
+  const list = document.getElementById('archives-list');
+  list.innerHTML = '';
+
+  if (S.archives.length === 0) {
+    list.innerHTML = '<p style="padding:48px 0 0;color:var(--espresso-soft);font-size:15px;">Aucun projet archivé.</p>';
+    return;
+  }
+
+  S.archives.forEach(p => {
+    const n = (p.tasks || []).length;
+    const card = document.createElement('div');
+    card.className = 'archive-card';
+    card.innerHTML = `
+      <div class="archive-card-name">${esc(p.name)}</div>
+      <div class="archive-card-meta">${n} tâche${n > 1 ? 's' : ''}</div>`;
+    list.appendChild(card);
+  });
+}
+
+/* ================================================================
+   MODALS
+================================================================ */
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function openNewProjModal() {
+  openModal('modal-new-proj');
+  setTimeout(() => document.getElementById('new-proj-input').focus(), 320);
+}
+function closeNewProjModal() {
+  closeModal('modal-new-proj');
+  document.getElementById('new-proj-input').value = '';
+}
+function confirmNewProj() {
+  const input = document.getElementById('new-proj-input');
+  const name  = input.value.trim();
+  if (!name) return;
+  S.projects.push({ id: uid(), name, tasks: [] });
+  persist();
+  closeNewProjModal();
+  renderProjects();
+}
+
+function openArchiveModal() { openModal('modal-archive-confirm'); }
+function closeArchiveModal() { closeModal('modal-archive-confirm'); }
+function confirmArchive() {
+  const idx = S.projects.findIndex(p => p.id === ctx.projectId);
+  if (idx === -1) return;
+  const [proj] = S.projects.splice(idx, 1);
+  S.archives.unshift(proj);
+  persist();
+  closeArchiveModal();
+  // Go back to projects
+  goBack('s-projects');
+  setTimeout(renderProjects, 350);
+}
+
+/* ================================================================
+   PARTICLES
+================================================================ */
+function burst(x, y) {
+  const palette = [
+    'var(--terracotta)', 'var(--terra-light)',
+    'var(--sage)', 'var(--sage-light)',
+    '#F5C87A', '#E8D5BC'
+  ];
+  for (let i = 0; i < 10; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const angle = (Math.PI * 2 * i) / 10 + Math.random() * 0.4;
+    const dist  = 40 + Math.random() * 55;
+    p.style.cssText = `
+      left: ${x}px; top: ${y}px;
+      width: ${6 + Math.random() * 5}px;
+      height: ${6 + Math.random() * 5}px;
+      background: ${palette[Math.floor(Math.random() * palette.length)]};
+      --dx: ${(Math.cos(angle) * dist).toFixed(1)}px;
+      --dy: ${(Math.sin(angle) * dist - 30).toFixed(1)}px;
+      animation-duration: ${0.55 + Math.random() * 0.25}s;
+      animation-delay: ${Math.random() * 0.1}s;
+    `;
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 900);
+  }
+}
+
+/* ================================================================
+   UTILITY
+================================================================ */
+function esc(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ================================================================
+   EVENT WIRING
+================================================================ */
+
+// Projects
+document.getElementById('btn-add-project').addEventListener('click', openNewProjModal);
+
+document.getElementById('archives-link').addEventListener('click', e => {
+  e.preventDefault();
+  renderArchives();
+  goTo('s-archives');
+});
+
+// Tasks
+document.getElementById('btn-back-tasks').addEventListener('click', () => {
+  goBack('s-projects');
+  setTimeout(renderProjects, 350);
+});
+
+document.getElementById('btn-add-task').addEventListener('click', () => {
+  const inp = document.getElementById('add-task-input');
+  addTask(inp.value);
+  inp.value = '';
+  inp.focus();
+});
+
+document.getElementById('add-task-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    addTask(e.target.value);
+    e.target.value = '';
+  }
+});
+
+// Focus
+document.getElementById('btn-done').addEventListener('click', e => {
+  const btn = e.currentTarget;
+  btn.classList.add('flash-success');
+  setTimeout(() => btn.classList.remove('flash-success'), 560);
+
+  // Particles from button center
+  const r = btn.getBoundingClientRect();
+  burst(r.left + r.width / 2, r.top + r.height / 2);
+
+  completeTask(ctx.taskId);
+
+  setTimeout(() => {
+    goBack('s-tasks');
+    setTimeout(renderTasks, 100);
+  }, 420);
+});
+
+document.getElementById('btn-abandon').addEventListener('click', () => {
+  goBack('s-tasks');
+  setTimeout(renderTasks, 100);
+});
+
+// Archives
+document.getElementById('btn-back-archives').addEventListener('click', () => {
+  goBack('s-projects');
+});
+
+// Modal: new project
+document.getElementById('btn-proj-cancel').addEventListener('click', closeNewProjModal);
+document.getElementById('btn-proj-confirm').addEventListener('click', confirmNewProj);
+document.getElementById('new-proj-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter')  confirmNewProj();
+  if (e.key === 'Escape') closeNewProjModal();
+});
+document.getElementById('modal-new-proj').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeNewProjModal();
+});
+
+// Modal: archive confirm
+document.getElementById('btn-arc-no').addEventListener('click',  closeArchiveModal);
+document.getElementById('btn-arc-yes').addEventListener('click', confirmArchive);
+document.getElementById('modal-archive-confirm').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeArchiveModal();
+});
+
+/* ================================================================
+   BOOT
+================================================================ */
+renderProjects();
+</script>
+</body>
+</html>
